@@ -1,0 +1,1 @@
+# alerta-s-smica.
