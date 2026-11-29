@@ -5,6 +5,10 @@ on:
   push:
     branches: [main, master]
 
+defaults:
+  run:
+    working-directory: alerta-sismica-apk-proyecto
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,7 +45,7 @@ jobs:
           cp native/debug.keystore ~/.android/debug.keystore
 
       - name: Compilar el APK
-        working-directory: android
+        working-directory: alerta-sismica-apk-proyecto/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -50,5 +54,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AlertaSismica-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: alerta-sismica-apk-proyecto/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
