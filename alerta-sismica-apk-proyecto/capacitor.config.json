@@ -1,0 +1,8 @@
+{
+  "appId": "com.alertasismica.app",
+  "appName": "Alerta Sísmica",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

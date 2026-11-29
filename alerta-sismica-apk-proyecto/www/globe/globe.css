@@ -1,0 +1,243 @@
+/* =========================================================
+   Vista global (ojo de Dios)
+   ========================================================= */
+.globe {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 14%, rgba(255, 255, 255, 0.9), transparent 100%),
+    radial-gradient(1px 1px at 22% 72%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(1.5px 1.5px at 35% 30%, rgba(190, 215, 255, 0.85), transparent 100%),
+    radial-gradient(1px 1px at 48% 88%, rgba(255, 255, 255, 0.6), transparent 100%),
+    radial-gradient(1.5px 1.5px at 63% 12%, rgba(255, 255, 255, 0.85), transparent 100%),
+    radial-gradient(1px 1px at 74% 58%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(1.5px 1.5px at 88% 82%, rgba(190, 215, 255, 0.8), transparent 100%),
+    radial-gradient(1px 1px at 93% 26%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(24, 52, 130, 0.55), transparent 75%),
+    radial-gradient(ellipse 45% 40% at 85% 10%, rgba(120, 50, 190, 0.22), transparent 75%),
+    #02061a;
+}
+
+.globe[hidden] { display: none; }
+
+.globe__canvas { position: absolute; inset: 0; }
+.globe__canvas canvas { outline: none; }
+
+/* Destello rojo al viajar a un sismo nuevo */
+.globe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 120px 20px rgba(255, 23, 68, 0.7);
+}
+
+.globe--warp::after { animation: warp 1.6s ease-out; }
+
+@keyframes warp {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Barra superior ---------- */
+.globe__hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, rgba(2, 6, 26, 0.92), rgba(2, 6, 26, 0));
+  pointer-events: none;
+}
+
+.globe__hud > * { pointer-events: auto; }
+.globe__title { font-size: 1.05rem; font-weight: 700; }
+.globe__stats { color: #9fb4e8; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.globe__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.btn--small { padding: 7px 12px; font-size: 0.82rem; }
+.btn[aria-pressed='false'] { opacity: 0.6; box-shadow: none; }
+
+/* ---------- Estado de carga / error ---------- */
+.globe__status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  max-width: min(90vw, 380px);
+  padding: 18px 22px;
+  border: 1px solid var(--neon);
+  border-radius: 12px;
+  background: rgba(2, 6, 26, 0.92);
+  text-align: center;
+  box-shadow: var(--glow);
+}
+
+.globe__status[hidden] { display: none; }
+
+/* ---------- Alertas dentro del globo ---------- */
+.globe__alerts {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 10px;
+  width: min(94vw, 520px);
+  pointer-events: none;
+}
+
+.globe-toast {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 44px 14px 14px;
+  border: 1px solid var(--neon);
+  border-radius: 12px;
+  background: rgba(8, 4, 24, 0.92);
+  box-shadow: var(--glow);
+  pointer-events: auto;
+  animation: slide-in 0.3s ease-out;
+}
+
+.globe-toast__mag,
+.globe-info__mag {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--neon-fill);
+  border: 1px solid var(--neon-hi);
+  box-shadow: var(--glow);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.globe-toast__body { min-width: 0; display: grid; gap: 3px; }
+.globe-toast__title { font-size: 0.78rem; font-weight: 700; color: var(--neon-text); }
+.globe-toast__place { font-size: 1.02rem; font-weight: 700; word-break: break-word; }
+.globe-toast__meta { color: #b9c8ef; font-size: 0.88rem; }
+
+.globe-warn {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--neon);
+  border-radius: 4px;
+  background: rgba(255, 23, 68, 0.16);
+  color: #ffd2da;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.globe-toast__close,
+.globe-info__close {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.globe-toast__close { position: absolute; top: 10px; right: 10px; }
+.globe-toast__close:hover,
+.globe-info__close:hover { background: rgba(255, 255, 255, 0.18); }
+
+/* ---------- Detalle del sismo seleccionado ---------- */
+.globe__info {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 3;
+  width: min(92vw, 340px);
+  max-height: 55vh;
+  overflow: auto;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(5, 12, 36, 0.92);
+  backdrop-filter: blur(6px);
+}
+
+.globe__info[hidden] { display: none; }
+.globe-info__head { display: flex; justify-content: space-between; align-items: center; }
+.globe-info__place { font-size: 1rem; font-weight: 700; word-break: break-word; }
+.globe-info__list { display: grid; gap: 8px; margin: 0; }
+.globe-info__list dt { font-size: 0.7rem; color: var(--muted); }
+.globe-info__list dd { margin: 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; word-break: break-word; }
+
+/* ---------- Ayuda y leyenda ---------- */
+.globe__legend {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  max-width: 260px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(5, 12, 36, 0.8);
+  color: #b9c8ef;
+  font-size: 0.8rem;
+}
+
+.globe__legend p { margin: 0; }
+.globe__legend b { color: #fff; }
+
+.legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+}
+
+.legend-dot--me { background: #9fe8ff; box-shadow: 0 0 8px #9fe8ff; }
+
+/* Etiqueta al pasar el cursor sobre un sismo */
+.globe-tip {
+  padding: 6px 10px;
+  border: 1px solid var(--neon);
+  border-radius: 8px;
+  background: rgba(2, 6, 26, 0.95);
+  color: #fff;
+  font: 0.82rem system-ui, sans-serif;
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 640px) {
+  .globe__legend { display: none; }
+  .globe__info { left: 10px; right: 10px; width: auto; bottom: 10px; }
+  .globe__hud { padding: 10px; }
+  .globe__alerts { top: 108px; }
+}
+
+/* Botón de respaldo si la página no tiene acceso al globo */
+.globe-fab { position: fixed; right: 18px; bottom: 18px; z-index: 90; }

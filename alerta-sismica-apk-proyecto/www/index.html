@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Alerta Sísmica: muestra eventos sísmicos ya publicados por el USGS en tiempo real. No predice terremotos." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2306102b'/><circle cx='32' cy='32' r='15' fill='%231a5fd0'/><ellipse cx='32' cy='32' rx='26' ry='7' fill='none' stroke='%23ff1744' stroke-width='3' transform='rotate(-22 32 32)'/></svg>" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <meta name="theme-color" content="#050b1f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Alerta Sísmica</title>
+    <link rel="preconnect" href="https://earthquake.usgs.gov" crossorigin />
+    <script>
+      // Pide los sismos desde ya, mientras el navegador descarga el resto de archivos (app.js la aprovecha)
+      try {
+        window.__earlyFeed = fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson', { cache: 'no-store' });
+        window.__earlyFeed.catch(function () {});
+      } catch (e) { window.__earlyFeed = null; }
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="globe/globe.css" onerror="this.onerror=null;this.href='globe.css'" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="hud-bubble" aria-live="polite">
+          <button type="button" id="settingsBtn" class="gear-btn" aria-label="Abrir configuración" aria-controls="settingsDrawer" aria-expanded="false" title="Configuración">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+            </svg>
+          </button>
+          <div class="connection">
+            <span id="apiPill" class="pill pill--wait">
+              <span class="dot"></span>
+              <span id="apiText">Conectando…</span>
+            </span>
+            <p class="connection__meta">
+              <span id="lastUpdate"></span>
+              <span id="nextCheck"></span>
+            </p>
+            <p id="apiError" class="connection__error" hidden></p>
+          </div>
+        </div>
+
+        <div class="topbar__title">
+          <h1>
+            <button id="planetBtn" class="planet-btn" data-open-globe type="button" aria-label="Abrir la vista global de sismos" title="Abrir la vista global">
+              <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true" focusable="false">
+                <defs>
+                  <radialGradient id="planetShade" cx="35%" cy="30%" r="78%">
+                    <stop offset="0" stop-color="#7fd0ff" />
+                    <stop offset="0.5" stop-color="#1a5fd0" />
+                    <stop offset="1" stop-color="#050d3a" />
+                  </radialGradient>
+                  <clipPath id="planetClip"><circle cx="32" cy="32" r="16" /></clipPath>
+                </defs>
+                <g transform="rotate(-22 32 32)">
+                  <path class="planet-ring planet-ring--back" d="M5 32 A27 7.5 0 0 1 59 32" />
+                </g>
+                <circle cx="32" cy="32" r="16" fill="url(#planetShade)" />
+                <g clip-path="url(#planetClip)" fill="#2fd39a" opacity="0.8">
+                  <path d="M21 26c3-4 8-4 10-1s5 1 6 4-3 5-6 5-4 3-7 2-5-6-3-10z" />
+                  <path d="M38 38c3-1 6 0 6 3s-3 4-5 3-3-5-1-6z" />
+                </g>
+                <g transform="rotate(-22 32 32)">
+                  <path class="planet-ring planet-ring--front" d="M5 32 A27 7.5 0 0 0 59 32" />
+                </g>
+              </svg>
+            </button>
+            Alerta Sísmica
+          </h1>
+          <p>Eventos publicados por el USGS · toca el planeta para ver el globo</p>
+        </div>
+      </header>
+
+      <div id="alerts" class="alerts" role="alert" aria-live="assertive"></div>
+
+      <button type="button" id="sirenFloat" class="siren-float" hidden>🔊 Detener alarma</button>
+
+      <main class="layout">
+          <div class="panel events">
+            <div class="panel__header">
+              <h2>Eventos</h2>
+              <span id="count" class="count"></span>
+            </div>
+
+            <div class="filters">
+              <label>
+                Magnitud desde
+                <input id="filterMag" type="number" step="0.1" min="-2" max="10" placeholder="Todas" />
+              </label>
+              <label class="filters__check">
+                <input id="filterAlerts" type="checkbox" />
+                Solo zona de alerta
+              </label>
+            </div>
+
+            <div id="listMessage" class="message message--loading">
+              <span class="spinner"></span> Cargando terremotos…
+            </div>
+            <div id="list" class="list"></div>
+          </div>
+
+          <div class="panel local" id="localPanel" aria-labelledby="localHeading">
+            <div class="panel__header">
+              <h2 id="localHeading">Sismo registrado en tu ubicación</h2>
+              <span id="localWhere" class="count"></span>
+            </div>
+            <div id="localQuake" class="local__quake"></div>
+
+            <div class="advice" aria-labelledby="adviceHeading">
+              <h3 id="adviceHeading" class="advice__title">Zona de aviso · Qué hacer</h3>
+              <div id="adviceLevel" class="advice__level"></div>
+              <div id="adviceTabs" class="advice__tabs" role="tablist" aria-label="¿Dónde estás?"></div>
+              <div id="adviceBody" class="advice__body" role="tabpanel"></div>
+            </div>
+          </div>
+      </main>
+
+      <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+      <aside id="settingsDrawer" class="drawer" aria-labelledby="drawerHeading" aria-hidden="true" inert>
+        <div class="drawer__head">
+          <h2 id="drawerHeading">⚙ Configuración</h2>
+          <button type="button" id="settingsClose" class="drawer__close" aria-label="Cerrar configuración">✕</button>
+        </div>
+        <div class="drawer__body">
+            <section class="side-block" aria-labelledby="alertHeading">
+              <h3 id="alertHeading" class="side-block__title">Zona de alerta y ubicación</h3>
+              <p class="panel__hint">Alerta cuando un evento nuevo, en cualquier parte del mundo, supera la magnitud mínima. El radio marca tu zona de alerta.</p>
+              <form id="settingsForm" class="form">
+                <div class="form__row">
+                  <label>
+                    Magnitud mínima
+                    <input id="minMagnitude" type="number" step="0.1" min="-2" max="10" required />
+                  </label>
+                  <label>
+                    Radio (km)
+                    <input id="radiusKm" type="number" step="1" min="1" max="20000" required />
+                  </label>
+                </div>
+                <label>
+                  Tu ubicación
+                  <input id="locationName" type="text" maxlength="100" required />
+                </label>
+                <div class="form__row">
+                  <label>
+                    Latitud
+                    <input id="latitude" type="number" step="any" min="-90" max="90" required />
+                  </label>
+                  <label>
+                    Longitud
+                    <input id="longitude" type="number" step="any" min="-180" max="180" required />
+                  </label>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn">Guardar</button>
+                  <button type="button" id="testBtn" class="btn btn--outline">Simular alerta</button>
+                </div>
+              </form>
+              <div id="formMessage" class="message" hidden></div>
+            </section>
+
+            <section class="side-block" aria-labelledby="soundHeading">
+              <h3 id="soundHeading" class="side-block__title">Alarma de sismo</h3>
+              <p class="panel__hint">Suena una sirena cuando llega una alerta. Toca cualquier parte de la página una vez para que el navegador permita el sonido.</p>
+              <label class="switch">
+                <input id="soundOn" type="checkbox" />
+                <span>Sonido de alarma activado</span>
+              </label>
+              <label>
+                Sonar cuando
+                <select id="soundMode">
+                  <option value="reach">El sismo puede sentirse en mi ubicación</option>
+                  <option value="all">Llegue cualquier alerta</option>
+                </select>
+              </label>
+              <label>
+                Volumen
+                <input id="soundVolume" type="range" min="0.1" max="1" step="0.1" />
+              </label>
+              <div class="btn-row">
+                <button type="button" id="soundTest" class="btn btn--outline btn--small">Probar sonido</button>
+                <button type="button" id="soundStop" class="btn btn--small" hidden>Detener alarma</button>
+              </div>
+            </section>
+
+            <section class="side-block" aria-labelledby="notifHeading">
+              <h3 id="notifHeading" class="side-block__title">Notificaciones</h3>
+              <p class="panel__hint">Avisos del sistema con magnitud, hora, distancia y si el sismo puede llegar a tu ubicación, aunque estés en otra pestaña o app.</p>
+              <p id="notifStatus" class="status-line" aria-live="polite"></p>
+              <button type="button" id="notifBtn" class="btn">Activar notificaciones</button>
+              <label>
+                Avisarme de
+                <select id="notifMode">
+                  <option value="reach">Sismos que pueden llegar a mi ubicación</option>
+                  <option value="all">Todas las alertas (magnitud mínima)</option>
+                </select>
+              </label>
+              <button type="button" id="notifTest" class="btn btn--outline btn--small">Enviar notificación de prueba</button>
+            </section>
+
+            <section class="side-block" aria-labelledby="bgHeading">
+              <h3 id="bgHeading" class="side-block__title">Alertas con la app cerrada</h3>
+              <p class="panel__hint">Un servicio de Android revisa los sismos cada minuto en tu teléfono y te avisa con sirena y notificación aunque hayas cerrado la app, usando tu última ubicación conocida. No usa ningún servidor externo. Mantén "Actualizar si me muevo" activado para que esa ubicación esté al día cada vez que abras la app.</p>
+              <p id="bgStatus" class="status-line" aria-live="polite"></p>
+              <div class="btn-row">
+                <button type="button" id="bgBtn" class="btn">Activar alertas en segundo plano</button>
+                <button type="button" id="bgTest" class="btn btn--outline btn--small" hidden>Probar con la app cerrada</button>
+                <button type="button" id="bgBattery" class="btn btn--outline btn--small" hidden>Evitar que Android detenga las alertas</button>
+              </div>
+            </section>
+
+            <section class="side-block" aria-labelledby="gpsHeading">
+              <h3 id="gpsHeading" class="side-block__title">Ubicación exacta</h3>
+              <p class="panel__hint">Usa el GPS de tu dispositivo para calcular distancias e intensidad con precisión. Tu ubicación solo se guarda en este navegador.</p>
+              <button type="button" id="gpsBtn" class="btn">📍 Usar mi ubicación exacta</button>
+              <label class="switch">
+                <input id="gpsFollow" type="checkbox" />
+                <span>Actualizar si me muevo</span>
+              </label>
+              <p id="gpsStatus" class="status-line" aria-live="polite"></p>
+            </section>
+
+            <section class="side-block" aria-labelledby="globeHeading">
+              <h3 id="globeHeading" class="side-block__title">Vista global</h3>
+              <p class="panel__hint">Mira todos los sismos sobre un globo que puedes girar.</p>
+              <button type="button" class="btn btn--outline" data-open-globe>Abrir el globo</button>
+            </section>
+
+            <section class="side-block" aria-labelledby="regionHeading">
+              <h3 id="regionHeading" class="side-block__title">País o territorio</h3>
+              <label for="regionInput" class="visually-hidden">Buscar país o territorio</label>
+              <div class="region">
+                <input
+                  id="regionInput"
+                  type="text"
+                  list="regionList"
+                  placeholder="Escribe o elige: Chile, Japón, Alaska…"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="button" id="regionClear" class="btn btn--outline btn--small" hidden>Quitar</button>
+              </div>
+              <datalist id="regionList"></datalist>
+              <p id="regionStatus" class="region__status" aria-live="polite">Mostrando todo el mundo.</p>
+            </section>
+        </div>
+      </aside>
+
+      <footer class="app-footer">
+        Datos: USGS Earthquake Hazards Program · Consulta automática cada 30 s · Las magnitudes pueden ser
+        revisadas por la fuente.
+      </footer>
+    </div>
+
+    <script>
+      // Carga los scripts en orden y, si un archivo no está donde se espera, lo busca en otras carpetas
+      // (globe/, la misma carpeta o public/globe/). Anota en window.__failedScripts los que no se encuentren.
+      (function () {
+        var FILES = [
+          ['native.js', ''], ['geo.js', 'globe'], ['countries.js', 'globe'], ['globe.js', 'globe'], ['safety.js', ''], ['app.js', '']
+        ];
+        window.__failedScripts = [];
+        function candidates(name, dir) {
+          var c = dir ? [dir + '/' + name, name, 'public/' + dir + '/' + name] : [name, 'public/' + name];
+          return c;
+        }
+        function load(list, done) {
+          if (!list.length) return done(false);
+          var el = document.createElement('script');
+          el.src = list[0];
+          el.onload = function () { done(true); };
+          el.onerror = function () { el.remove(); load(list.slice(1), done); };
+          document.body.appendChild(el);
+        }
+        (function step(i) {
+          if (i >= FILES.length) return;
+          load(candidates(FILES[i][0], FILES[i][1]), function (ok) {
+            if (!ok) window.__failedScripts.push(FILES[i][0]);
+            step(i + 1);
+          });
+        })(0);
+      })();
+    </script>
+  </body>
+</html>
